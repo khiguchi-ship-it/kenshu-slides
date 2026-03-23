@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif;background:#2a2a2a;color:#333;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+
+/* ---- color tokens ---- */
+:root{
+  --gray-50:#f7f7f7;
+  --gray-100:#efefef;
+  --gray-200:#e0e0e0;
+  --gray-400:#999;
+  --gray-600:#666;
+  --gray-800:#333;
+  --gray-900:#1a1a1a;
+  --blue-50:#e8f1fb;
+  --blue-100:#c4d9f5;
+  --blue-400:#3a7bd5;
+  --blue-600:#1e56a8;
+  --blue-800:#0d3470;
+}
+
+.deck{width:960px;height:540px;position:relative}
+.slide{width:960px;height:540px;background:#fff;border-radius:6px;padding:44px 52px;display:none;flex-direction:column;justify-content:flex-start;position:absolute;top:0;left:0}
+.slide.active{display:flex}
+
+/* slide header */
+.slide-header{display:flex;align-items:center;gap:10px;margin-bottom:20px;padding-bottom:14px;border-bottom:1px solid var(--gray-200)}
+.theme-badge{font-size:11px;font-weight:700;padding:3px 12px;border-radius:20px;letter-spacing:.5px;white-space:nowrap;background:var(--blue-50);color:var(--blue-600)}
+.slide-num{font-size:12px;color:var(--gray-400);margin-left:auto}
+
+/* typography */
+h1{font-size:30px;font-weight:700;line-height:1.3;color:var(--gray-900);margin-bottom:20px}
+h2{font-size:21px;font-weight:700;line-height:1.3;color:var(--gray-900);margin-bottom:16px}
+p,li{font-size:15px;line-height:1.8;color:var(--gray-800)}
+.body-text{font-size:15px;line-height:1.8;color:var(--gray-800)}
+.small{font-size:13px;color:var(--gray-400)}
+
+/* quote */
+.quote-box{background:var(--gray-50);border-left:3px solid var(--blue-400);padding:14px 18px;border-radius:0 6px 6px 0;font-size:14px;line-height:1.8;color:var(--gray-600);margin:10px 0}
+
+/* layout */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px;flex:1}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;flex:1}
+
+/* cards */
+.card{background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px;padding:14px 16px}
+.card-title{font-size:13px;font-weight:700;margin-bottom:6px;color:var(--gray-800)}
+.card-body{font-size:13px;line-height:1.7;color:var(--gray-600)}
+.card-ng{background:#fdf4f4;border:1px solid #e8c8c8}
+.card-ok{background:#f3f8f3;border:1px solid #b8ddb8}
+.label-ng{font-size:11px;font-weight:700;color:#b03030;margin-bottom:6px}
+.label-ok{font-size:11px;font-weight:700;color:#2a7a2a;margin-bottom:6px}
+
+/* highlight */
+.hl{border-radius:6px;padding:14px 18px;margin:10px 0}
+.hl-blue{background:var(--blue-50);border-left:3px solid var(--blue-400)}
+.hl-gray{background:var(--gray-100);border-left:3px solid var(--gray-400)}
+.hl-text{font-size:15px;font-weight:700;color:var(--gray-900);line-height:1.6}
+
+/* tags */
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:3px;margin-right:4px;margin-bottom:3px}
+.tag-ng{background:#fdd;color:#b03030}
+.tag-ok{background:#cef0ce;color:#2a7a2a}
+
+/* tree / code */
+.tree{font-family:'Courier New',monospace;font-size:13px;line-height:2;color:var(--gray-600);background:var(--gray-50);padding:14px 18px;border-radius:6px;margin:8px 0;border:1px solid var(--gray-200)}
+
+/* lists */
+.check-list{list-style:none;padding:0}
+.check-list li{font-size:15px;line-height:1.8;color:var(--gray-800);padding-left:26px;position:relative;margin-bottom:2px}
+.check-list li::before{content:'□';position:absolute;left:2px;color:var(--gray-400)}
+.bullet-list{list-style:none;padding:0}
+.bullet-list li{font-size:15px;line-height:1.8;color:var(--gray-800);padding-left:18px;position:relative}
+.bullet-list li::before{content:'·';position:absolute;left:4px;color:var(--gray-400);font-size:18px}
+.step-list{counter-reset:step;list-style:none;padding:0}
+.step-list li{font-size:14px;line-height:1.7;color:var(--gray-800);padding:8px 10px 8px 36px;position:relative;margin-bottom:6px;background:var(--gray-50);border-radius:6px;border:1px solid var(--gray-200)}
+.step-list li::before{counter-increment:step;content:counter(step);position:absolute;left:10px;top:50%;transform:translateY(-50%);width:20px;height:20px;background:var(--blue-400);color:#fff;border-radius:50%;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;line-height:20px}
+
+/* table */
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{background:var(--gray-100);padding:8px 12px;text-align:left;font-weight:700;color:var(--gray-600);border:1px solid var(--gray-200)}
+.tbl td{padding:8px 12px;border:1px solid var(--gray-200);color:var(--gray-800);line-height:1.6;font-size:13px}
+.tbl tr:nth-child(even) td{background:var(--gray-50)}
+.row-ng td{background:#fdf4f4!important}
+.row-ok td{background:#f3f8f3!important}
+
+/* action box */
+.action-box{background:var(--gray-900);color:#fff;border-radius:6px;padding:14px 18px;margin-top:auto}
+.action-box p{color:#ccc;font-size:14px;line-height:1.7;margin:0}
+.action-box strong{color:#fff}
+
+/* loop diagram */
+.loop{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:10px 0}
+.loop-node{border-radius:6px;padding:8px 12px;font-size:13px;font-weight:700;text-align:center;min-width:90px}
+.loop-arr{font-size:16px}
+.loop-bad .loop-node{background:#fdf4f4;border:1px solid #e8c8c8;color:#b03030}
+.loop-bad .loop-arr{color:#b03030}
+.loop-good .loop-node{background:#f3f8f3;border:1px solid #b8ddb8;color:#2a7a2a}
+.loop-good .loop-arr{color:#2a7a2a}
+
+/* pyramid node */
+.py-node{border-radius:6px;padding:10px 16px;font-size:13px;font-weight:700;text-align:center}
+.py-top{background:var(--blue-50);border:2px solid var(--blue-400);color:var(--blue-800)}
+.py-mid{background:var(--gray-100);border:1px solid var(--gray-200);color:var(--gray-800)}
+.py-bot{background:var(--gray-50);border:1px solid var(--gray-200);color:var(--gray-600);font-size:11px;font-weight:400}
+
+/* cover */
+.cover-slide{background:var(--gray-900);color:#fff;justify-content:center;align-items:center;text-align:center}
+.cover-slide h1{color:#fff;font-size:34px;margin-bottom:10px}
+.cover-sub{font-size:15px;color:var(--gray-400);margin-bottom:28px}
+.cover-themes{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cover-chip{padding:6px 18px;border-radius:20px;font-size:13px;font-weight:700;background:rgba(255,255,255,.08);color:#ddd;border:1px solid rgba(255,255,255,.15)}
+.cover-chip.accent{background:var(--blue-400);color:#fff;border-color:var(--blue-400)}
+
+/* divider */
+.div-slide{justify-content:center;align-items:flex-start;padding-left:72px;background:#fff;border-left:6px solid var(--blue-400)}
+.div-num{font-size:80px;font-weight:900;color:var(--gray-100);line-height:1;margin-bottom:4px}
+.div-phase{font-size:12px;font-weight:700;letter-spacing:2px;color:var(--blue-400);margin-bottom:8px;text-transform:uppercase}
+.div-title{font-size:34px;font-weight:900;color:var(--gray-900);line-height:1.1;margin-bottom:8px}
+.div-sub{font-size:15px;color:var(--gray-400)}
+
+/* nav */
+.nav{display:flex;align-items:center;gap:16px;margin-top:14px}
+.nav button{background:rgba(255,255,255,.12);border:none;color:#fff;padding:7px 18px;border-radius:20px;cursor:pointer;font-size:13px;font-weight:700;transition:background .2s}
+.nav button:hover{background:rgba(255,255,255,.25)}
+.nav button:disabled{opacity:.25;cursor:default}
+.dots{display:flex;gap:4px;align-items:center}
+.dot{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.25);transition:all .2s;cursor:pointer}
+.dot.active{background:#fff;width:7px;height:7px}
+.slide-counter{color:rgba(255,255,255,.5);font-size:12px;min-width:56px;text-align:center}
+</style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<!-- COVER -->
+<div class="slide cover-slide active">
+  <h1>思考力基礎研修</h1>
+  <p class="cover-sub">正しいものを解こう。正しく解こう。正しく伝えよう。</p>
+  <div class="cover-themes">
+    <span class="cover-chip">論点思考</span>
+    <span class="cover-chip">システムシンキング</span>
+    <span class="cover-chip accent">ロジカルシンキング</span>
+    <span class="cover-chip">抽象と具体・構造化・簡素化</span>
+  </div>
+</div>
+
+<!-- ── RONTEN ── -->
+<div class="slide div-slide">
+  <div class="div-num">01</div>
+  <div class="div-phase">正しいものを解こう ❶</div>
+  <div class="div-title">論点思考</div>
+  <div class="div-sub">解く前に、問いを疑う</div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">1 / 9</span></div>
+  <h2>友人からこんな相談が来た。あなたならどう答える？</h2>
+  <div class="quote-box">「大企業にいるんだけど、スタートアップに転職しようか迷ってて。<br>今の会社、つまらないけど安定してる。スタートアップは楽しそうだけど、奥さんに反対されてて。どっちがいいと思う？」</div>
+  <div class="three-col" style="margin-top:10px">
+    <div class="card card-ng"><div class="label-ng">回答A</div><div class="card-body">「スタートアップに行きなよ！やりたいことやらないと後悔するよ」</div></div>
+    <div class="card card-ng"><div class="label-ng">回答B</div><div class="card-body">「安定も大事だよ。家族のこと考えたら今じゃないかも」</div></div>
+    <div class="card card-ng"><div class="label-ng">回答C</div><div class="card-body">「奥さんを説得してみれば？」</div></div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">どれかを答えようとした人、ちょっと待って。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">2 / 9</span></div>
+  <h2>この相談、実はおかしい。</h2>
+  <p class="body-text">一見「大企業 vs スタートアップ」の2択に見える。でもよく読むと、<strong>トレードオフになっていない。</strong></p>
+  <div class="two-col" style="margin-top:10px;flex:0 0 auto">
+    <div class="card card-ng"><div class="label-ng">大企業</div><div class="card-body">つまらないけど安定</div></div>
+    <div class="card card-ng"><div class="label-ng">スタートアップ</div><div class="card-body">楽しそうだけど反対されてる</div></div>
+  </div>
+  <p class="body-text" style="margin-top:12px">仕事の軸で比べるなら、大企業の「面白さ」が出てきていない。<strong>迷っている風なだけで、実は比較できていない。</strong></p>
+  <div class="hl hl-blue" style="margin-top:10px"><div class="hl-text">「どっちがいい？」に答えようとすると、この罠にはまる。見えている問題をそのまま解こうとしてしまっている。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">3 / 9</span></div>
+  <h2>見えている問題が、本当の問題とは限らない。</h2>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="card card-ng"><div class="label-ng">問題（症状）</div><div class="card-body">目に見えるギャップ。誰でも気づける。<br><br>例：「大企業かスタートアップか迷っている」</div></div>
+      <div class="card card-ok"><div class="label-ok">論点（病巣）</div><div class="card-body">今、決めるべき本質的な問い。<br><br>例：「自分がやりたい仕事と、奥さんがやってほしい仕事が食い違っている」</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px">
+      <div style="background:var(--gray-100);border-radius:6px;padding:10px 24px;font-size:13px;color:var(--gray-600);font-weight:700;text-align:center">水面上（見えている）<br><span style="font-weight:400">大企業かスタートアップか</span></div>
+      <div style="font-size:22px;color:var(--gray-400)">↓</div>
+      <div style="background:var(--blue-400);border-radius:6px;padding:10px 24px;font-size:13px;color:#fff;font-weight:700;text-align:center">水面下（本質）<br><span style="font-weight:400">夫婦の価値観のズレ</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">4 / 9</span></div>
+  <h2>一段上を見ると、論点が変わる。</h2>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+    <div class="card card-ng"><div class="label-ng">表面の問い（症状レベル）</div><div class="card-body" style="font-size:15px">「大企業とスタートアップ、どちらを選ぶか」</div></div>
+    <div style="text-align:center;font-size:13px;color:var(--blue-400);font-weight:700">↑ 一段上</div>
+    <div class="card card-ok"><div class="label-ok">本当の論点（論点レベル）</div><div class="card-body" style="font-size:15px">「自分がやりたい仕事の方向性と、家族が求める方向性は揃っているか」</div></div>
+  </div>
+  <div class="hl hl-blue"><div class="hl-text">この論点が解決されていない限り、どの会社を選んでも同じ悩みが繰り返される。ここさえ解ければ、会社選びは自然と決まる。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">5 / 9</span></div>
+  <h2>いい論点には、3つの条件がある。</h2>
+  <div class="three-col">
+    <div class="card"><div class="card-title">❶ 本質的か</div><div class="card-body">それを解けば、根っこに触れられるか？<br><br><span class="tag tag-ok">OK</span>「夫婦の方向性が揃っているか」は転職問題の根っこ</div></div>
+    <div class="card"><div class="card-title">❷ 答えられるか</div><div class="card-body">今の状況で、YES/NOが出せるか？<br><br><span class="tag tag-ng">NG</span>「世界で一番楽しい仕事は？」<br><span class="tag tag-ok">OK</span>「充実か、家族の安心か」</div></div>
+    <div class="card"><div class="card-title">❸ 動けるか</div><div class="card-body">答えが出た瞬間、次の行動が決まるか？<br><br><span class="tag tag-ng">NG</span>「なぜ大企業はつまらないのか」<br><span class="tag tag-ok">OK</span>「夫婦の方向性が揃っているか」</div></div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">6 / 9</span></div>
+  <h2>これだけ覚えて帰って。</h2>
+  <div class="hl hl-blue" style="margin-bottom:16px"><div class="hl-text" style="font-size:18px;text-align:center">「で、私は何を決めたいんだっけ？」</div></div>
+  <div class="two-col">
+    <div>
+      <p class="body-text" style="font-weight:700;margin-bottom:8px">チェックリスト</p>
+      <ul class="check-list"><li>YES/NOで割れるか？</li><li>今決めないと困るか？</li><li>決めたら次が動くか？</li></ul>
+    </div>
+    <div>
+      <table class="tbl">
+        <tr><th>論点じゃない</th><th>論点</th></tr>
+        <tr><td>「大企業かスタートアップか」</td><td>「夫婦の仕事観が揃っているか」</td></tr>
+        <tr><td>「奥さんをどう説得するか」</td><td>「そもそも話し合えているか」</td></tr>
+        <tr><td>「転職するべきか」</td><td>「環境か、関係性か」</td></tr>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">7 / 9</span></div>
+  <h2>論点を正しく設定すると、答え方が変わる。</h2>
+  <div class="three-col">
+    <div class="card"><div class="card-title">① まず止まる</div><div class="card-body">「大企業かスタートアップか」はあくまで手段の話。本当に解くべきことは何か？</div></div>
+    <div class="card"><div class="card-title">② 一段上を見る</div><div class="card-body">「なぜ今このタイミングで転職を考えているんだろう？」「奥さんの反対の理由は？」</div></div>
+    <div class="card card-ok"><div class="label-ok">③ 論点を設定して聞き直す</div><div class="card-body">「ちょっと聞いていい？奥さんはなんで反対してるの？転職そのものが嫌なのか、スタートアップが嫌なのか、お金のことが不安なのかな？」</div></div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">この一言で、友人は「あ、そっか。ちゃんと話し合えてなかったかも」と気づく。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">8 / 9</span></div>
+  <h2>これ、仕事でも同じことが起きている。</h2>
+  <div class="quote-box" style="margin-bottom:14px">「来月、新しいキャンペーンを立ち上げたいので媒体プランを考えてほしい」</div>
+  <table class="tbl" style="margin-bottom:14px">
+    <tr><th></th><th>転職相談</th><th>仕事の依頼</th></tr>
+    <tr><td>見えている問題</td><td>大企業かスタートアップか</td><td>どの媒体を使うか</td></tr>
+    <tr><td>本当の論点</td><td>夫婦の仕事観が揃っているか</td><td>なぜ今新しいキャンペーンが必要か</td></tr>
+    <tr><td>論点を無視すると</td><td>会社を選んでも悩みが続く</td><td>媒体を選んでも成果が出ない</td></tr>
+  </table>
+  <div class="action-box"><p><strong>今日から使える1アクション：</strong>何かを頼まれたとき、動く前に10秒止まる。「これ、本当に解くべき問いか？」と自分に問いかける。</p></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">論点思考</span><span class="slide-num">9 / 9</span></div>
+  <h2>やってみよう。</h2>
+  <div class="quote-box" style="margin-bottom:12px">「最近、毎日残業続きで体がしんどい。転職しようか、副業で収入増やそうか、それとも趣味に時間使おうか迷ってる。どうすればいいと思う？」</div>
+  <div class="two-col">
+    <ol class="step-list"><li>「論点未満の言葉」を2〜3個挙げる</li><li>本当の論点を「AかBか」の形で1つ書く</li><li>なぜその論点を選んだか1〜2行で説明する</li></ol>
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">チェック</p><ul class="check-list"><li>YES/NOで割れるか？</li><li>決めたら次が動くか？</li><li>「どうするべきか」になっていないか？</li></ul></div>
+  </div>
+</div>
+
+<!-- ── SYSTEM ── -->
+<div class="slide div-slide">
+  <div class="div-num">02</div>
+  <div class="div-phase">正しいものを解こう ❷</div>
+  <div class="div-title">システムシンキング</div>
+  <div class="div-sub">問いの構造を見る</div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">1 / 8</span></div>
+  <h2>こんな相談が来た。あなたならどうする？</h2>
+  <div class="quote-box">「子どもが全然勉強しなくて困ってる。毎日叱ってるのに全然変わらない。塾に行かせようか、スマホを取り上げようか、もっと厳しくしようか…どうすればいいと思う？」</div>
+  <div class="three-col" style="margin-top:10px">
+    <div class="card card-ng"><div class="label-ng">回答A</div><div class="card-body">「塾に行かせてみれば？」</div></div>
+    <div class="card card-ng"><div class="label-ng">回答B</div><div class="card-body">「スマホを取り上げるのが先じゃない？」</div></div>
+    <div class="card card-ng"><div class="label-ng">回答C</div><div class="card-body">「もっと厳しく叱った方がいいよ」</div></div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">どれかを答えようとした人、ちょっと待って。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">2 / 8</span></div>
+  <h2>一つひとつ対処しても、なぜ変わらないのか。</h2>
+  <div class="three-col" style="margin-bottom:12px">
+    <div class="card card-ng"><div class="label-ng">叱った</div><div class="card-body">少し勉強した → またやめた</div></div>
+    <div class="card card-ng"><div class="label-ng">塾に行かせた</div><div class="card-body">最初はやる気が出た → 3週間で失速</div></div>
+    <div class="card card-ng"><div class="label-ng">スマホを取り上げた</div><div class="card-body">今度はゲームをやり始めた</div></div>
+  </div>
+  <div class="hl hl-blue"><div class="hl-text">問題を「個別に」見て対処しているから。問題は繋がっている。一つを解決しても、別のところから同じ問題が出てくる。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">3 / 8</span></div>
+  <h2>矢印で繋いでみると、構造が見えてくる。</h2>
+  <div class="loop loop-bad" style="margin-bottom:14px">
+    <div class="loop-node">勉強しない</div><div class="loop-arr">→</div>
+    <div class="loop-node">親が叱る</div><div class="loop-arr">→</div>
+    <div class="loop-node">やる気が下がる</div><div class="loop-arr">→</div>
+    <div class="loop-node">さらに勉強しない</div><div class="loop-arr">→</div>
+    <div class="loop-node">さらに叱る…</div>
+  </div>
+  <div class="hl hl-blue" style="margin-bottom:10px"><div class="hl-text">これは悪循環（負のループ）になっている。叱るほど、やる気が下がり、さらに勉強しなくなる。</div></div>
+  <p class="body-text">「叱る」という対処が、問題を悪化させる原因になっている。一つを変えても、ループ全体が動かない限り何も変わらない。</p>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">4 / 8</span></div>
+  <h2>どこを変えれば、全部が動くか。</h2>
+  <div class="hl hl-blue" style="margin-bottom:14px"><div class="hl-text" style="text-align:center;font-size:17px">レバレッジポイント＝「子どものやる気」</div></div>
+  <div class="two-col">
+    <div class="card card-ng"><div class="label-ng">やる気を無視すると</div><div class="card-body">叱る → やる気低下 → 勉強しない → 叱る…<br>どんな対処をしても根本は変わらない</div></div>
+    <div class="card card-ok"><div class="label-ok">やる気に働きかけると</div><div class="card-body">やる気UP → 少し勉強する → 叱る必要が減る → 親子関係改善 → さらにやる気UP</div></div>
+  </div>
+  <p class="body-text" style="margin-top:12px">ここに力を入れると、最小のコストで最大の変化が起きる。これがレバレッジポイント。</p>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">5 / 8</span></div>
+  <h2>レバレッジポイントを変えると、ループが逆転する。</h2>
+  <div class="two-col">
+    <div>
+      <p class="body-text" style="font-weight:700;color:#b03030;margin-bottom:8px">悪循環（Before）</p>
+      <div class="loop loop-bad" style="flex-direction:column;gap:6px;align-items:flex-start">
+        <div class="loop-node">叱る</div><div class="loop-arr">↓</div>
+        <div class="loop-node">やる気低下</div><div class="loop-arr">↓</div>
+        <div class="loop-node">勉強しない（繰り返し）</div>
+      </div>
+    </div>
+    <div>
+      <p class="body-text" style="font-weight:700;color:#2a7a2a;margin-bottom:8px">好循環（After）</p>
+      <div class="loop loop-good" style="flex-direction:column;gap:6px;align-items:flex-start">
+        <div class="loop-node">好きなことと結びつける</div><div class="loop-arr">↓</div>
+        <div class="loop-node">小さな成功体験</div><div class="loop-arr">↓</div>
+        <div class="loop-node">やる気UP → 自分から勉強</div>
+      </div>
+    </div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">やったことは一つだけ。でもループ全体が逆転した。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">6 / 8</span></div>
+  <h2>同じ相談、システムシンキングで受け直すとこうなる。</h2>
+  <ol class="step-list" style="margin-bottom:12px">
+    <li>構造を見る：叱る→やる気低下→勉強しない→叱る、の悪循環が起きていないか？</li>
+    <li>レバレッジポイントを探す：「子どものやる気」が根っこ。叱ることがやる気を削っている。</li>
+    <li>介入点を変える提案をする</li>
+  </ol>
+  <div class="quote-box">「叱るのをいったん止めてみたらどうかな。代わりに、子どもが少しでも自分からやったときだけ、めちゃくちゃ褒めてみて。小さな成功体験を積ませることが、一番レバレッジが効くと思う」</div>
+  <div class="hl hl-gray" style="margin-top:10px"><div class="hl-text" style="font-weight:400;font-size:14px">塾もスマホも、やる気が上がってから考えればいい。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">7 / 8</span></div>
+  <h2>これ、仕事でも同じことが起きている。</h2>
+  <div class="loop loop-bad" style="margin-bottom:12px">
+    <div class="loop-node">成果が出ない</div><div class="loop-arr">→</div>
+    <div class="loop-node">介入を増やす</div><div class="loop-arr">→</div>
+    <div class="loop-node">自律性が下がる</div><div class="loop-arr">→</div>
+    <div class="loop-node">さらに成果が出ない…</div>
+  </div>
+  <table class="tbl" style="margin-bottom:12px">
+    <tr><th></th><th>子どもの勉強</th><th>チームの成果</th></tr>
+    <tr><td>悪循環</td><td>叱る → やる気低下</td><td>介入増 → 自律性低下</td></tr>
+    <tr><td>レバレッジポイント</td><td>子どものやる気</td><td>メンバーの自律性</td></tr>
+  </table>
+  <div class="action-box"><p><strong>レバレッジポイントを変えずに介入を増やしても、悪循環は止まらない。</strong></p></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">システムシンキング</span><span class="slide-num">8 / 8</span></div>
+  <h2>やってみよう。</h2>
+  <div class="quote-box" style="margin-bottom:12px">「最近、自分の仕事の質が下がっている気がする。タスクが多すぎて全部中途半端。残業も増えてるのに、なぜか成果が出ていない」</div>
+  <div class="two-col">
+    <ol class="step-list"><li>課題を5つ以上書き出す</li><li>「原因→結果」の矢印で繋ぐ</li><li>悪循環になっているループを1つ見つける</li><li>レバレッジポイントを特定する</li></ol>
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">チェック</p><ul class="check-list"><li>個別ではなく、繋がりで見られているか？</li><li>一つ変えれば連鎖的に改善しそうな場所か？</li><li>「とりあえず全部やる」になっていないか？</li></ul></div>
+  </div>
+</div>
+
+<!-- ── LOGICAL ── -->
+<div class="slide div-slide">
+  <div class="div-num">03</div>
+  <div class="div-phase">正しく解こう</div>
+  <div class="div-title">ロジカルシンキング</div>
+  <div class="div-sub">筋道を立てて考える</div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">1 / 8</span></div>
+  <h2>このレポートコメント、どう感じる？</h2>
+  <div class="quote-box" style="font-size:14px">【結果】前月対比でCPA107％に上昇。<br><br>【詳細】最もコストインパクトの大きな「衣類収納_GDN×CKT」において、CTRが低下したことでCPAが上昇。CTRの低下はクリエイティブの摩耗による影響。</div>
+  <div class="hl hl-blue" style="margin-top:14px"><div class="hl-text">上司に見せたら「何が言いたいかわからない」と返ってきた。どこが問題だと思いますか？</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">2 / 8</span></div>
+  <h2>「本当にそう？」「それだけ？」の2つの穴。</h2>
+  <div class="two-col">
+    <div class="card card-ng">
+      <div class="label-ng">❶「本当にそう？」→ 話が飛んでいる</div>
+      <div class="card-body" style="margin-top:8px;font-size:14px">「CTRが低下したことでCPAが上昇」<br><br>CTR低下は直接CPAに影響しない。<br>CTR低下 → CPC上昇 → CPA上昇、という説明が抜けている。</div>
+    </div>
+    <div class="card card-ng">
+      <div class="label-ng">❷「それだけ？」→ 話が抜けている</div>
+      <div class="card-body" style="margin-top:8px;font-size:14px">「クリエイティブの摩耗による影響」<br><br>なぜ衣類収納だけで発生したのか？他のキャンペーンは？全体への影響の説明が抜けている。</div>
+    </div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">相手を納得させるには、この2つの疑問を持たせないことが大事。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">3 / 8</span></div>
+  <h2>主張・根拠・事実、3つが揃って初めて伝わる。</h2>
+  <div class="two-col">
+    <div style="display:flex;flex-direction:column;align-items:center;gap:8px;justify-content:center">
+      <div class="py-node py-top" style="width:180px">主張（だから何？）</div>
+      <div style="font-size:16px;color:var(--gray-400)">↓ なぜ？</div>
+      <div style="display:flex;gap:8px">
+        <div class="py-node py-mid" style="flex:1">根拠①</div>
+        <div class="py-node py-mid" style="flex:1">根拠②</div>
+        <div class="py-node py-mid" style="flex:1">根拠③</div>
+      </div>
+      <div style="font-size:16px;color:var(--gray-400)">↓ たとえば？</div>
+      <div style="display:flex;gap:6px">
+        <div class="py-node py-bot">事実</div><div class="py-node py-bot">事実</div><div class="py-node py-bot">事実</div><div class="py-node py-bot">事実</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center;gap:10px">
+      <div class="card"><div class="card-title">主張</div><div class="card-body">「だから何？」に答えるもの。一番上に来る。</div></div>
+      <div class="card"><div class="card-title">根拠</div><div class="card-body">「なぜそう言える？」に答えるもの。主張を支える。</div></div>
+      <div class="card"><div class="card-title">事実</div><div class="card-body">「たとえば？」に答えるもの。根拠を支えるデータや具体例。</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">4 / 8</span></div>
+  <h2>主張を上に、根拠を下に。これがピラミッド構造。</h2>
+  <div class="two-col">
+    <div class="card card-ng">
+      <div class="label-ng">ピラミッド構造なし</div>
+      <div class="card-body" style="margin-top:8px;font-size:13px">「部長、先ほど取引先の斎藤様から電話がありまして、来週水曜日のアポを木曜日の3時か金曜日の午後に変更してほしいと言われました。ただ、木曜日は会議室があいておらず…（続く）」<br><br>→ 何を決めてほしいのかが最後までわからない。</div>
+    </div>
+    <div class="card card-ok">
+      <div class="label-ok">ピラミッド構造あり</div>
+      <div class="card-body" style="margin-top:8px;font-size:13px">「部長、斎藤様とのアポを水曜から金曜に変更し、同日の社内打ち合わせをずらしたいです。理由は3点。①斎藤様より日程変更の依頼 ②金曜なら会議室OK ③係長との打ち合わせは変更可能と確認済み」<br><br>→ 結論が最初。理由が整理されている。</div>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">5 / 8</span></div>
+  <h2>これだけ覚えて帰って。</h2>
+  <div class="hl hl-blue" style="margin-bottom:16px"><div class="hl-text" style="font-size:18px;text-align:center">「で、私は何が言いたいんだっけ？」</div></div>
+  <div class="two-col">
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">チェックリスト</p><ul class="check-list"><li>結論が最初に来ているか？</li><li>「なぜ？」に答える根拠があるか？</li><li>「それだけ？」と言われても大丈夫か？</li></ul></div>
+    <div><table class="tbl"><tr><th>主張じゃない</th><th>主張</th></tr><tr><td>「CTRが低下した」</td><td>「CPA上昇の主因はCPC上昇、衣類収納固有の事象」</td></tr><tr><td>「クリエイティブが摩耗」</td><td>「クリエイティブ見直しで改善できる可能性が高い」</td></tr></table></div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">6 / 8</span></div>
+  <h2>同じレポート、ピラミッド構造で書き直すとこうなる。</h2>
+  <div class="two-col">
+    <div class="card card-ng"><div class="label-ng">NG版</div><div class="card-body" style="font-size:13px;margin-top:8px">CTRが低下したことでCPAが上昇。CTRの低下はクリエイティブの摩耗による影響。</div></div>
+    <div class="card card-ok"><div class="label-ok">OK版</div><div class="card-body" style="font-size:13px;margin-top:8px">【結果】CPA107%上昇。CPCが104%上昇、CVRが97%低下した影響。<br><br>【詳細】衣類収納_GDN×CKTにおいてCPC上昇でCPAが上昇し全体に影響。CPC上昇の要因はCTR低下で、他キャンペーンに同様の傾向がないことから衣類収納固有の事象。気温変化が落ち着き衣替えニーズが収まった可能性あり。</div></div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:10px"><div class="hl-text" style="font-size:13px">① CPA上昇をCPC・CVRに要素分解（「なぜ？」に答えた）　② 衣類収納だけの理由を説明（「それだけ？」に答えた）　③ 全体→特定の順でブレイクダウン</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">7 / 8</span></div>
+  <h2>これ、日常でも同じことが起きている。</h2>
+  <div class="two-col" style="margin-bottom:14px">
+    <div class="card card-ng"><div class="label-ng">ピラミッド構造なし</div><div class="card-body" style="margin-top:8px">「あのお店、雰囲気もいいし、駅から近いし、前に行ったときも美味しかったし、メニューも多いし、今日のランチどこ行く？」</div></div>
+    <div class="card card-ok"><div class="label-ok">ピラミッド構造あり</div><div class="card-body" style="margin-top:8px">「今日のランチ、A店にしない？駅近で、メニューが多くて、前回美味しかったから」</div></div>
+  </div>
+  <div class="action-box"><p><strong>今日から使える1アクション：</strong>何かを伝える前に10秒止まる。「で、私は何が言いたいんだっけ？」と自分に問いかける。結論を一文で言えてから、話し始める。</p></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">ロジカルシンキング</span><span class="slide-num">8 / 8</span></div>
+  <h2>やってみよう。</h2>
+  <div class="quote-box" style="font-size:13px;margin-bottom:12px">「先週の商談ですが、先方の担当者が変わっていて、前回と話が違うと言われました。予算も想定より少ないみたいで、競合も入っているみたいです。ただ、先方はうちのサービスには興味を持ってくれていて、次回また話を聞きたいと言ってもらえました。どうしましょうか？」</div>
+  <div class="two-col">
+    <ol class="step-list"><li>この報告の「主張（結論）」を一文で書く</li><li>その主張を支える「根拠」を2〜3個挙げる</li><li>ピラミッド構造で書き直す</li></ol>
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">チェック</p><ul class="check-list"><li>結論が最初に来ているか？</li><li>「なぜ？」に根拠が答えているか？</li><li>「それだけ？」と言われても大丈夫か？</li></ul></div>
+  </div>
+</div>
+
+<!-- ── ABSTRACT ── -->
+<div class="slide div-slide">
+  <div class="div-num">04</div>
+  <div class="div-phase">正しく伝えよう</div>
+  <div class="div-title">抽象と具体・構造化・簡素化</div>
+  <div class="div-sub">整理して、合わせて、削る</div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">1 / 11</span></div>
+  <h2>「具体」と「抽象」って、そもそも何？</h2>
+  <div class="two-col">
+    <div class="tree">動物<br>└ 犬<br>　├ シバイヌ<br>　│　└ うちのポチ<br>　└ チワワ<br>　　　└ 友達のモモ</div>
+    <div style="display:flex;flex-direction:column;gap:10px;justify-content:center">
+      <div class="card"><div class="card-title">具体</div><div class="card-body">個別の、目に見える、特定のもの。例：うちのポチ、友達のモモ</div></div>
+      <div class="card" style="background:var(--blue-50);border-color:var(--blue-100)"><div class="card-title" style="color:var(--blue-800)">抽象</div><div class="card-body">共通する特徴を取り出してまとめたもの。例：犬、動物</div></div>
+    </div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">抽象化とは「枝葉を切り捨てて幹を見ること」。ポチとモモの「毛の色」「大きさ」を切り捨てて、「どちらも犬である」という共通点を取り出す行為。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">2 / 11</span></div>
+  <h2>同じことが、仕事の言葉でも起きている。</h2>
+  <div class="two-col">
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">犬の例</p><div class="tree">動物　　← 抽象（上）<br>└ 犬<br>　└ シバイヌ<br>　　└ ポチ　← 具体（下）</div></div>
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">仕事の例</p><div class="tree">成果を出す　← 上司レベル<br>└ 新規を増やす<br>　└ テレアポ件数を増やす<br>　　└ 月曜午前に20件　← 自分レベル</div></div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">「チワワ」の話をしているのに「動物全般」の話をされても噛み合わない。伝わらない会話のほとんどは、このレベルのズレが原因。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">3 / 11</span></div>
+  <h2>このメール、何が問題だと思う？</h2>
+  <div class="quote-box" style="font-size:13px;line-height:1.8">件名：先日の件について<br><br>お疲れ様です。先日ご相談した件ですが、A社との打ち合わせで「予算が想定より少ない」「競合も検討している」という話が出ました。ただ、サービス自体には興味を持ってもらえていて、次回もう一度話を聞きたいと言ってもらえました。先方の担当者も前回と変わっていて…また来月から新しい予算が下りる可能性があるとのことで…ご確認よろしくお願いします。</div>
+  <div class="hl hl-blue" style="margin-top:12px"><div class="hl-text">送ったのに、返信が来なかった。さて、何が問題でしょうか？</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">4 / 11</span></div>
+  <h2>問題は3つある。</h2>
+  <div class="three-col">
+    <div class="card card-ng"><div class="label-ng">❶ 長すぎる</div><div class="card-body" style="margin-top:6px">情報が多すぎて何を読めばいいかわからない。読む気が起きない。</div></div>
+    <div class="card card-ng"><div class="label-ng">❷ 何を求めているかわからない</div><div class="card-body" style="margin-top:6px">「ご確認よろしく」で終わっているが、判断してほしい？返信がほしい？動いてほしい？何をすればいいかわからない。</div></div>
+    <div class="card card-ng"><div class="label-ng">❸ レイヤーが合っていない</div><div class="card-body" style="margin-top:6px">上司が知りたいのは「この案件、どう動くか」という判断レベル。でもメールは事実の羅列。</div></div>
+  </div>
+  <p class="body-text" style="margin-top:12px">この3つは、それぞれ別のスキルで解決できる。</p>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">5 / 11</span></div>
+  <h2>先に「相手はどのレベルで話したいか」を読む。</h2>
+  <div class="tree" style="margin-bottom:14px">高（抽象）<br>  ↑  「この案件、継続すべきか判断したい」　← 上司が知りたいレベル<br>  |  「次のアクションを決めたい」<br>  |  「来月の予算タイミングで提案を見直す」<br>  ↓  「打ち合わせで先方が◯◯と言っていた」　← メールで書いていたレベル<br>低（具体）</div>
+  <div class="hl hl-blue"><div class="hl-text">伝える前に「相手は今、何を決めたいのか？」を考える。上司が必要なのは「判断材料」。「何があったか」の詳細ではない。</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">構造化</span><span class="slide-num">6 / 11</span></div>
+  <h2>整理してから書く。書きながら整理しない。</h2>
+  <div class="two-col">
+    <div>
+      <p class="body-text" style="font-weight:700;margin-bottom:10px">このメールを構造化するとこうなる</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="py-node py-top">結論：来月の予算タイミングで再提案する方針で進めたい</div>
+        <div style="font-size:14px;color:var(--gray-400);text-align:center">↓</div>
+        <div style="display:flex;gap:8px">
+          <div class="py-node py-mid" style="flex:1;font-size:12px">根拠①<br>先方に継続意欲あり</div>
+          <div class="py-node py-mid" style="flex:1;font-size:12px">根拠②<br>来月予算が下りる可能性</div>
+          <div class="py-node py-mid" style="flex:1;font-size:12px">根拠③<br>今すぐ動く必要はない</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;justify-content:center">
+      <div class="hl hl-blue"><div class="hl-text">構造化すると「何が言いたいか」が自分でもはっきりする。書く前に頭の中でこれをやる。<br><br>ロジカルシンキングで学んだピラミッド構造をそのまま使う。</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">簡素化</span><span class="slide-num">7 / 11</span></div>
+  <h2>整理したあと、さらに削る。</h2>
+  <div class="hl hl-blue" style="margin-bottom:14px"><div class="hl-text" style="text-align:center;font-size:17px">「これがなくても、相手は動けるか？」<br><span style="font-size:14px;font-weight:400">動ける → 消す　　動けない → 残す</span></div></div>
+  <table class="tbl">
+    <tr><th>情報</th><th>必要か？</th><th>判断</th></tr>
+    <tr class="row-ok"><td>来月予算の可能性</td><td>必要（判断材料）</td><td>✅ 残す</td></tr>
+    <tr class="row-ok"><td>先方の継続意欲</td><td>必要（判断材料）</td><td>✅ 残す</td></tr>
+    <tr class="row-ng"><td>担当者が変わっていた</td><td>不要（背景情報）</td><td>❌ 消す</td></tr>
+    <tr class="row-ng"><td>競合の動向が気になる</td><td>不要（まだ情報なし）</td><td>❌ 消す</td></tr>
+    <tr class="row-ng"><td>引き継ぎが十分でない</td><td>不要（今は関係ない）</td><td>❌ 消す</td></tr>
+  </table>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">簡素化</span><span class="slide-num">8 / 11</span></div>
+  <h2>「何を言わないか」を決めることが、伝える力の本質。</h2>
+  <div class="two-col">
+    <div>
+      <p class="body-text" style="margin-bottom:10px">削ることに抵抗を感じる人は多い。</p>
+      <ul class="bullet-list"><li>「せっかく調べたのに」</li><li>「これも伝えておいた方が丁寧じゃない？」</li><li>「あとで聞かれたら困る」</li></ul>
+      <p class="body-text" style="margin-top:12px">でも、情報が多いメールを受け取ったとき、全部読むか？<br>読まないなら、大事なことも一緒に埋もれる。</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;justify-content:center">
+      <div class="card card-ng"><div class="label-ng">情報を渡す（NG）</div><div class="card-body">丁寧さの基準で判断 → 情報が多くなる → 相手が処理できない</div></div>
+      <div class="card card-ok"><div class="label-ok">伝える（OK）</div><div class="card-body">「相手が動けるか」で判断 → 必要な情報だけ渡す → 相手がすぐ動ける</div></div>
+      <p class="small">削った情報は消えるわけじゃない。聞かれたら答えればいい。</p>
+    </div>
+  </div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">9 / 11</span></div>
+  <h2>同じメール、書き直すとこうなる。</h2>
+  <div class="two-col">
+    <div class="card card-ng"><div class="label-ng">NG版</div><div class="card-body" style="font-size:12px;margin-top:8px">件名：先日の件について<br><br>…長い本文…担当者が変わっていて…競合も…引き継ぎが…ご確認よろしくお願いします。</div></div>
+    <div class="card card-ok"><div class="label-ok">OK版</div><div class="card-body" style="font-size:12px;margin-top:8px">件名：A社案件 来月の方針確認<br><br>A社の打ち合わせ結果を共有します。<br><br><strong>結論：来月の予算タイミングで再提案する方針で進めたいです。ご判断をいただけますか？</strong><br><br>理由は2点。①先方に継続意欲あり ②来月から新予算が下りる可能性<br><br>詳細は口頭でも共有できます。</div></div>
+  </div>
+  <div class="hl hl-blue" style="margin-top:10px"><div class="hl-text" style="font-size:13px">件名で「何の話か・何を求めているか」がわかる　／　結論が最初　／　必要な情報だけ　／　「ご判断を」で何を求めているか明示</div></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">10 / 11</span></div>
+  <h2>メール以外でも、同じ3つが使える。</h2>
+  <table class="tbl" style="margin-bottom:14px">
+    <tr><th>場面</th><th>レイヤーを合わせる</th><th>構造化する</th><th>簡素化する</th></tr>
+    <tr><td>上司への報告</td><td>判断レベルで話す</td><td>結論→根拠の順</td><td>判断に必要な情報だけ</td></tr>
+    <tr><td>クライアント提案</td><td>意思決定レベルに合わせる</td><td>提案骨格をピラミッドで</td><td>スライドを半分に</td></tr>
+    <tr><td>社内Slack</td><td>受け手が何をすべきかで考える</td><td>結論を最初の一行に</td><td>背景説明は最小限に</td></tr>
+  </table>
+  <div class="action-box"><p><strong>今日から使える2問：</strong>「相手は何を決めたいのか？」「これがなくても相手は動けるか？」この2問に答えてから送る。</p></div>
+</div>
+
+<div class="slide">
+  <div class="slide-header"><span class="theme-badge">抽象と具体</span><span class="slide-num">11 / 11</span></div>
+  <h2>やってみよう。</h2>
+  <div class="quote-box" style="font-size:13px;margin-bottom:12px">件名：ご報告<br><br>昨日の社内MTGについてご報告します。参加者は5名で2時間ほど話し合いました。Aさんからは「スケジュールが厳しい」という意見が出て、Bさんは「予算をもう少し増やせないか」と言っていました。Cさんは特に反対はしていませんでしたが、「もう少し詳細を詰めてから判断したい」とのことでした。次回のMTGは来週を予定しています。以上、ご確認よろしくお願いします。</div>
+  <div class="two-col">
+    <ol class="step-list"><li>上司が「何を決めたいか」を一文で書く</li><li>結論→根拠の順に構造化する</li><li>必要な情報だけに削る</li><li>書き直したメールを書く（件名から）</li></ol>
+    <div><p class="body-text" style="font-weight:700;margin-bottom:8px">チェック</p><ul class="check-list"><li>件名で「何の話か・何を求めているか」がわかるか？</li><li>結論が最初に来ているか？</li><li>「これがなくても相手は動けるか？」で削れているか？</li></ul></div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<div class="nav">
+  <button id="prev" onclick="move(-1)" disabled>← 前へ</button>
+  <div class="dots" id="dots"></div>
+  <button id="next" onclick="move(1)">次へ →</button>
+  <span class="slide-counter" id="counter"></span>
+</div>
+
+<script>
+const slides=document.querySelectorAll('.slide');
+let cur=0;
+const dots=document.getElementById('dots');
+slides.forEach((_,i)=>{const d=document.createElement('div');d.className='dot'+(i===0?' active':'');d.onclick=()=>go(i);dots.appendChild(d);});
+function go(n){slides[cur].classList.remove('active');dots.children[cur].classList.remove('active');cur=Math.max(0,Math.min(n,slides.length-1));slides[cur].classList.add('active');dots.children[cur].classList.add('active');document.getElementById('prev').disabled=cur===0;document.getElementById('next').disabled=cur===slides.length-1;document.getElementById('counter').textContent=(cur+1)+' / '+slides.length;}
+function move(d){go(cur+d);}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' ')move(1);if(e.key==='ArrowLeft')move(-1);});
+go(0);
+</script>
+</body>
+</html>
